@@ -1,0 +1,75 @@
+name: Build Open Notes Windows (.exe)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+jobs:
+  test-and-build-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npx tsx --test src/utils/notes-logic.test.ts
+
+      - name: Build production web bundle
+        run: npm run build
+
+      - name: Upload web dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Open-Notes-Web-Dist
+          path: dist/
+
+  build-windows-exe:
+    needs: test-and-build-web
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built web dist
+        uses: actions/download-artifact@v4
+        with:
+          name: Open-Notes-Web-Dist
+          path: desktop/dist
+
+      - name: Copy app icon into desktop folder
+        run: copy public\logo.svg desktop\logo.svg
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build Windows .exe (Portable + Installer)
+        working-directory: desktop
+        run: npm run build:exe
+
+      - name: Upload Windows .exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Open-Notes-Windows-x64
+          path: desktop/dist/*.exe
