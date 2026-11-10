@@ -1,12 +1,8 @@
 <div align="center">
-  <img src="src/assets/images/open_notes_banner_1794309196900.jpg" alt="Open Notes Banner" width="100%" />
+  <img src="src/assets/images/open_notes_banner_title_1794312342543.jpg" alt="Open Notes — Apple Notes for Windows & Web" width="100%" />
 
   <br />
   <br />
-
-  <img src="src/assets/images/open_notes_logo_1794309197081.jpg" alt="Open Notes Logo" width="88" />
-
-  # Open Notes
 
   **An open-source Apple Notes clone for Windows & Web — with AES-256-GCM encryption, Second Brain Knowledge Graph, ThinkPad Stylus Drawing, Liquid Glass UI, and a built-in MCP Server.**
 
