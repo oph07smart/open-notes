@@ -18,11 +18,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '24'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install
 
       - name: TypeScript check
         run: npm run lint
@@ -53,12 +52,13 @@ jobs:
           path: desktop/dist
 
       - name: Copy app icon into desktop folder
-        run: copy public\logo.svg desktop\logo.svg
+        shell: pwsh
+        run: Copy-Item -Path public/logo.svg -Destination desktop/logo.svg
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install desktop dependencies
         working-directory: desktop
