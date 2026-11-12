@@ -28,16 +28,27 @@ function createWindow() {
     icon: path.join(__dirname, 'logo.svg'),
   });
 
-  const bundledIndex = path.join(__dirname, 'dist', 'index.html');
-  if (process.env.OPEN_NOTES_URL) {
-    win.loadURL(process.env.OPEN_NOTES_URL);
-  } else if (fs.existsSync(bundledIndex)) {
-    win.loadFile(bundledIndex);
-  } else {
-    win.loadURL('http://localhost:3000');
-  }
-
+  win.loadURL(process.env.OPEN_NOTES_URL || (fs.existsSync(bundledIndex) ? `file://${bundledIndex}` : 'http://localhost:3000'));
   Menu.setApplicationMenu(null);
+
+  // Harden navigation and external link handling
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    // Prevent arbitrary popups or child windows
+    return { action: 'deny' };
+  });
+
+  win.webContents.on('will-navigate', (event, navigationUrl) => {
+    const parsedUrl = new URL(navigationUrl);
+    // Allow navigation to localhost or file:// only
+    if (parsedUrl.protocol !== 'file:' && parsedUrl.hostname !== 'localhost' && parsedUrl.hostname !== '127.0.0.1') {
+      event.preventDefault();
+    }
+  });
+
+  // Block sensitive permission requests (geolocation, notifications, camera, microphone)
+  win.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => {
+    callback(false);
+  });
 }
 
 app.whenReady().then(createWindow);

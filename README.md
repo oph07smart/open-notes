@@ -6,7 +6,7 @@
 
   **An open-source Apple Notes clone for Windows & Web — with AES-256-GCM encryption, Second Brain Knowledge Graph, ThinkPad Stylus Drawing, Liquid Glass UI, and a built-in MCP Server.**
 
-  [![Build Windows .exe](https://github.com/YOUR_USERNAME/open-notes/actions/workflows/build-desktop.yml/badge.svg)](../../actions/workflows/build-desktop.yml)
+  [![Build Windows .exe](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml/badge.svg)](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml)
   [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](#)
   [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](#)

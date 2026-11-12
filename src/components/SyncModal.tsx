@@ -23,6 +23,8 @@ export const SyncModal: React.FC<SyncModalProps> = ({ isOpen, onClose }) => {
   const {
     roomId,
     setRoomId,
+    roomSecret,
+    setRoomSecret,
     isSyncing,
     lastSyncedAt,
     syncNow,
@@ -32,13 +34,14 @@ export const SyncModal: React.FC<SyncModalProps> = ({ isOpen, onClose }) => {
   } = useNotes();
 
   const [inputRoom, setInputRoom] = useState(roomId);
+  const [inputSecret, setInputSecret] = useState(roomSecret);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const pairingUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(inputRoom)}`
+    ? `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(inputRoom)}${inputSecret ? `&secret=${encodeURIComponent(inputSecret)}` : ''}`
     : '';
 
   // Generate QR code when room changes
@@ -63,6 +66,7 @@ export const SyncModal: React.FC<SyncModalProps> = ({ isOpen, onClose }) => {
     e.preventDefault();
     if (inputRoom.trim()) {
       setRoomId(inputRoom.trim());
+      setRoomSecret(inputSecret.trim());
       syncNow();
     }
   };
@@ -164,31 +168,49 @@ export const SyncModal: React.FC<SyncModalProps> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Sync Room Key Configuration */}
-          <form onSubmit={handleApplyRoom} className="space-y-2">
-            <label className="block text-xs font-medium text-slate-600 dark:text-neutral-300">
-              Sync Room ID / Vault Key
-            </label>
-            <div className="flex items-center gap-2">
+          <form onSubmit={handleApplyRoom} className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-neutral-300 mb-1">
+                Sync Room ID (Vault Name)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={inputRoom}
+                  onChange={e => setInputRoom(e.target.value)}
+                  className="flex-1 px-3 py-2 text-xs font-mono rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#1E1E1E] text-slate-800 dark:text-neutral-100 outline-none focus:border-[#EAA836]"
+                />
+                <button
+                  type="submit"
+                  className="px-3 py-2 text-xs font-semibold bg-[#EAA836] hover:bg-[#D89626] text-white rounded-lg transition-colors"
+                >
+                  Connect
+                </button>
+                <button
+                  type="button"
+                  onClick={generateRandomKey}
+                  className="px-2.5 py-2 text-xs font-medium bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 rounded-lg transition-colors"
+                  title="Generate new unique key"
+                >
+                  New Room
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-600 dark:text-neutral-300 mb-1">
+                Room Password / Sync Secret (Optional Authentication)
+              </label>
               <input
-                type="text"
-                value={inputRoom}
-                onChange={e => setInputRoom(e.target.value)}
-                className="flex-1 px-3 py-2 text-xs font-mono rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#1E1E1E] text-slate-800 dark:text-neutral-100 outline-none focus:border-[#EAA836]"
+                type="password"
+                placeholder="Leave blank for open room, or set password to lock room"
+                value={inputSecret}
+                onChange={e => setInputSecret(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#1E1E1E] text-slate-800 dark:text-neutral-100 outline-none focus:border-[#EAA836]"
               />
-              <button
-                type="submit"
-                className="px-3 py-2 text-xs font-semibold bg-[#EAA836] hover:bg-[#D89626] text-white rounded-lg transition-colors"
-              >
-                Connect
-              </button>
-              <button
-                type="button"
-                onClick={generateRandomKey}
-                className="px-2.5 py-2 text-xs font-medium bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/15 rounded-lg transition-colors"
-                title="Generate new unique key"
-              >
-                New Key
-              </button>
+              <p className="text-[10px] text-slate-400 dark:text-neutral-500 mt-1">
+                When set, devices connecting to this room must supply this secret.
+              </p>
             </div>
           </form>
 

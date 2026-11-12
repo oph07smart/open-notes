@@ -73,6 +73,8 @@ interface NotesContextType {
   // Sync & Cloud
   roomId: string;
   setRoomId: (id: string) => void;
+  roomSecret: string;
+  setRoomSecret: (secret: string) => void;
   isSyncing: boolean;
   lastSyncedAt: number | null;
   syncNow: () => Promise<void>;
@@ -394,6 +396,9 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [roomId, setRoomId] = useState<string>(() => {
     return localStorage.getItem('apple_notes_room_id') || 'my-personal-notes';
   });
+  const [roomSecret, setRoomSecret] = useState<string>(() => {
+    return localStorage.getItem('apple_notes_room_secret') || '';
+  });
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
@@ -427,6 +432,10 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     localStorage.setItem('apple_notes_room_id', roomId);
   }, [roomId]);
+
+  useEffect(() => {
+    localStorage.setItem('apple_notes_room_secret', roomSecret);
+  }, [roomSecret]);
 
   // Handle incoming broadcast messages from other tabs / windows
   useEffect(() => {
@@ -784,8 +793,8 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     // Legacy fallback if unencrypted
-    const expected = target.lockPassword || '1234';
-    if (password === expected || password === '1234' || password === 'apple') {
+    const expected = target.lockPassword;
+    if (expected && password === expected) {
       const plaintext = target.body || '';
       const payload = await encryptNoteBody(plaintext, password);
       setNotes(prev =>
@@ -815,7 +824,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } catch {
         return false;
       }
-    } else if (target.lockPassword && password !== target.lockPassword && password !== '1234') {
+    } else if (target.lockPassword && password !== target.lockPassword) {
       return false;
     }
 
@@ -944,13 +953,19 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!roomId) return;
     setIsSyncing(true);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (roomSecret) {
+        headers['x-sync-secret'] = roomSecret;
+      }
+
       // Push local state and receive merged state
       const res = await fetch(`/api/sync/${encodeURIComponent(roomId)}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           notes,
           folders,
+          secret: roomSecret,
           lastUpdated: Date.now(),
         }),
       });
@@ -961,13 +976,15 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setNotes(prev => resolveSyncConflicts(prev, data.notes));
         }
         setLastSyncedAt(Date.now());
+      } else if (res.status === 401) {
+        console.warn('Sync rejected: Room secret required or incorrect.');
       }
     } catch (err) {
       console.warn('Sync server offline or unreachable', err);
     } finally {
       setIsSyncing(false);
     }
-  }, [roomId, notes, folders]);
+  }, [roomId, roomSecret, notes, folders]);
 
   // Auto-sync polling every 20 seconds if room is configured
   useEffect(() => {
@@ -1115,6 +1132,8 @@ ${note.body}
         reorderFolders,
         roomId,
         setRoomId,
+        roomSecret,
+        setRoomSecret,
         isSyncing,
         lastSyncedAt,
         syncNow,

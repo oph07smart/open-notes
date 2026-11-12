@@ -226,3 +226,77 @@ test('encryptNoteBody and decryptNoteBody perform real AES-256-GCM encryption an
     await decryptNoteBody(payload, 'wrong-password');
   });
 });
+
+test('security: AES-256-GCM rejects tampered ciphertext or altered IV (integrity check)', async () => {
+  const secret = 'Confidential credentials and secrets';
+  const payload = await encryptNoteBody(secret, 'strong-password-123');
+
+  // Alter ciphertext byte
+  const rawCipher = atob(payload.ciphertextBase64);
+  const tamperedCipher = btoa(rawCipher.slice(0, -1) + (rawCipher.slice(-1) === 'A' ? 'B' : 'A'));
+  const tamperedPayload = { ...payload, ciphertextBase64: tamperedCipher };
+
+  await assert.rejects(async () => {
+    await decryptNoteBody(tamperedPayload, 'strong-password-123');
+  });
+
+  // Alter IV byte
+  const rawIv = atob(payload.ivBase64);
+  const tamperedIv = btoa(rawIv.slice(0, -1) + (rawIv.slice(-1) === 'A' ? 'B' : 'A'));
+  const tamperedIvPayload = { ...payload, ivBase64: tamperedIv };
+
+  await assert.rejects(async () => {
+    await decryptNoteBody(tamperedIvPayload, 'strong-password-123');
+  });
+});
+
+test('security & data integrity: locked notes retain metadata without leaking plaintext in sync conflicts', () => {
+  const localNote: Note = {
+    id: 'vault-1',
+    title: 'Secret Vault',
+    body: '',
+    folderId: 'notes',
+    tags: ['vault'],
+    isPinned: true,
+    isLocked: true,
+    isDeleted: false,
+    encryptedPayload: {
+      ciphertextBase64: 'ZW5jcnlwdGVk',
+      ivBase64: 'aXYxMjM0',
+      saltBase64: 'c2FsdDEyMzQ=',
+      algorithm: 'AES-256-GCM',
+      kdf: 'PBKDF2-SHA256',
+      iterations: 100000,
+    },
+    createdAt: 1000,
+    updatedAt: 5000,
+  };
+
+  const remoteNote: Note = {
+    id: 'vault-1',
+    title: 'Secret Vault Renamed',
+    body: '',
+    folderId: 'notes',
+    tags: ['vault', 'important'],
+    isPinned: true,
+    isLocked: true,
+    isDeleted: false,
+    encryptedPayload: {
+      ciphertextBase64: 'ZW5jcnlwdGVk',
+      ivBase64: 'aXYxMjM0',
+      saltBase64: 'c2FsdDEyMzQ=',
+      algorithm: 'AES-256-GCM',
+      kdf: 'PBKDF2-SHA256',
+      iterations: 100000,
+    },
+    createdAt: 1000,
+    updatedAt: 6000,
+  };
+
+  const merged = resolveSyncConflicts([localNote], [remoteNote]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].title, 'Secret Vault Renamed');
+  assert.equal(merged[0].body, '');
+  assert.equal(merged[0].isLocked, true);
+  assert.ok(merged[0].encryptedPayload);
+});

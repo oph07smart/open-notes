@@ -12,99 +12,215 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 app.use(express.json({ limit: '10mb' }));
 
-// In-memory cross-device room sync store
+import crypto from 'crypto';
+
 interface RoomStore {
   lastUpdated: number;
   notes: any[];
   folders: any[];
+  secretHash?: string; // SHA-256 hash of room password/secret
 }
 const roomSyncStore = new Map<string, RoomStore>();
+
+// Server security configuration
+const MCP_API_KEY = process.env.OPEN_NOTES_MCP_KEY || '';
+const SYNC_REQUIRE_AUTH = process.env.OPEN_NOTES_REQUIRE_AUTH === 'true';
+const BIND_HOST = process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+
+function timingSafeMatch(a: string, b: string): boolean {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function hashSecret(secret: string): string {
+  return crypto.createHash('sha256').update(secret).digest('hex');
+}
+
+function sanitizeRoomId(roomId: string): string {
+  // Allow alphanumeric, dashes and underscores, length between 3 and 64
+  const cleaned = String(roomId || '').trim();
+  if (!/^[a-zA-Z0-9_-]{3,64}$/.test(cleaned)) {
+    throw new Error('Invalid roomId. Must be 3-64 alphanumeric, dash, or underscore characters.');
+  }
+  return cleaned;
+}
 
 // Health endpoint
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
-    memoryUsage: process.memoryUsage(),
+    app: 'open-notes',
+    version: '1.0.0',
+    authRequired: SYNC_REQUIRE_AUTH || !!MCP_API_KEY,
     uptime: process.uptime(),
   });
 });
 
 // Device Sync Endpoint: Fetch room state
 app.get('/api/sync/:roomId', (req, res) => {
-  const { roomId } = req.params;
-  const store = roomSyncStore.get(roomId);
-  if (!store) {
+  try {
+    const roomId = sanitizeRoomId(req.params.roomId);
+    const clientSecret = (req.headers['x-sync-secret'] as string) || (req.query.secret as string) || '';
+    const store = roomSyncStore.get(roomId);
+
+    if (!store) {
+      return res.json({
+        roomId,
+        lastUpdated: 0,
+        notes: [],
+        folders: [],
+      });
+    }
+
+    // If room is protected with a secret, verify it
+    if (store.secretHash) {
+      if (!clientSecret || !timingSafeMatch(hashSecret(clientSecret), store.secretHash)) {
+        return res.status(401).json({
+          error: 'Unauthorized: Incorrect or missing room sync secret.',
+        });
+      }
+    } else if (SYNC_REQUIRE_AUTH && !clientSecret) {
+      return res.status(401).json({
+        error: 'Unauthorized: Room sync secret required by server configuration.',
+      });
+    }
+
     return res.json({
       roomId,
-      lastUpdated: 0,
-      notes: [],
-      folders: [],
+      lastUpdated: store.lastUpdated,
+      notes: store.notes,
+      folders: store.folders,
     });
+  } catch (err: any) {
+    return res.status(400).json({ error: err?.message || 'Invalid request' });
   }
-  return res.json({
-    roomId,
-    lastUpdated: store.lastUpdated,
-    notes: store.notes,
-    folders: store.folders,
-  });
 });
 
 // Device Sync Endpoint: Push / Merge room state
 app.post('/api/sync/:roomId', (req, res) => {
-  const { roomId } = req.params;
-  const { notes = [], folders = [], lastUpdated = Date.now() } = req.body;
+  try {
+    const roomId = sanitizeRoomId(req.params.roomId);
+    const clientSecret = (req.headers['x-sync-secret'] as string) || (req.body?.secret as string) || '';
+    const { notes = [], folders = [], lastUpdated = Date.now(), setSecret } = req.body;
 
-  const existing = roomSyncStore.get(roomId);
-  if (!existing) {
-    roomSyncStore.set(roomId, {
-      lastUpdated,
-      notes,
-      folders,
-    });
-    return res.json({ success: true, count: notes.length });
-  }
+    if (!Array.isArray(notes) || !Array.isArray(folders)) {
+      return res.status(400).json({ error: 'Payload notes and folders must be arrays.' });
+    }
 
-  // Merge notes by id with last-write-wins by updatedAt
-  const noteMap = new Map<string, any>();
-  for (const n of existing.notes) {
-    noteMap.set(n.id, n);
-  }
-  for (const n of notes) {
-    const prev = noteMap.get(n.id);
-    if (!prev || (n.updatedAt || 0) >= (prev.updatedAt || 0)) {
+    const existing = roomSyncStore.get(roomId);
+
+    // If room already has a secret hash, enforce verification
+    if (existing?.secretHash) {
+      if (!clientSecret || !timingSafeMatch(hashSecret(clientSecret), existing.secretHash)) {
+        return res.status(401).json({
+          error: 'Unauthorized: Incorrect or missing room sync secret.',
+        });
+      }
+    } else if (SYNC_REQUIRE_AUTH && !clientSecret && !setSecret) {
+      return res.status(401).json({
+        error: 'Unauthorized: Room sync secret required by server configuration.',
+      });
+    }
+
+    const newSecretHash = setSecret ? hashSecret(setSecret) : (clientSecret ? hashSecret(clientSecret) : existing?.secretHash);
+
+    if (!existing) {
+      roomSyncStore.set(roomId, {
+        lastUpdated,
+        notes,
+        folders,
+        secretHash: newSecretHash,
+      });
+      return res.json({ success: true, count: notes.length });
+    }
+
+    // Merge notes by id with last-write-wins by updatedAt
+    const noteMap = new Map<string, any>();
+    for (const n of existing.notes) {
       noteMap.set(n.id, n);
     }
+    for (const n of notes) {
+      const prev = noteMap.get(n.id);
+      if (!prev || (n.updatedAt || 0) >= (prev.updatedAt || 0)) {
+        noteMap.set(n.id, n);
+      }
+    }
+
+    // Merge folders
+    const folderMap = new Map<string, any>();
+    for (const f of existing.folders) {
+      folderMap.set(f.id, f);
+    }
+    for (const f of folders) {
+      folderMap.set(f.id, f);
+    }
+
+    const mergedNotes = Array.from(noteMap.values());
+    const mergedFolders = Array.from(folderMap.values());
+
+    roomSyncStore.set(roomId, {
+      lastUpdated: Date.now(),
+      notes: mergedNotes,
+      folders: mergedFolders,
+      secretHash: newSecretHash,
+    });
+
+    return res.json({
+      success: true,
+      notes: mergedNotes,
+      folders: mergedFolders,
+      lastUpdated: Date.now(),
+    });
+  } catch (err: any) {
+    return res.status(400).json({ error: err?.message || 'Invalid request' });
   }
-
-  // Merge folders
-  const folderMap = new Map<string, any>();
-  for (const f of existing.folders) {
-    folderMap.set(f.id, f);
-  }
-  for (const f of folders) {
-    folderMap.set(f.id, f);
-  }
-
-  const mergedNotes = Array.from(noteMap.values());
-  const mergedFolders = Array.from(folderMap.values());
-
-  roomSyncStore.set(roomId, {
-    lastUpdated: Date.now(),
-    notes: mergedNotes,
-    folders: mergedFolders,
-  });
-
-  return res.json({
-    success: true,
-    notes: mergedNotes,
-    folders: mergedFolders,
-    lastUpdated: Date.now(),
-  });
 });
 
 // Model Context Protocol (MCP) JSON-RPC 2.0 Endpoint for AI Tools
 app.post('/api/mcp', (req, res) => {
-  const roomId = (req.query.room as string) || (req.headers['x-room-id'] as string) || 'my-personal-notes';
+  // Authentication check if OPEN_NOTES_MCP_KEY is configured
+  if (MCP_API_KEY) {
+    const authHeader = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    const headerKey = (req.headers['x-mcp-key'] as string) || '';
+    const queryKey = (req.query.key as string) || '';
+    const providedKey = authHeader || headerKey || queryKey;
+
+    if (!providedKey || !timingSafeMatch(providedKey, MCP_API_KEY)) {
+      return res.status(401).json({
+        jsonrpc: '2.0',
+        id: req.body?.id ?? null,
+        error: { code: -32000, message: 'Unauthorized: Invalid or missing MCP authorization key.' },
+      });
+    }
+  }
+
+  let roomId = 'my-personal-notes';
+  try {
+    const rawRoom = (req.query.room as string) || (req.headers['x-room-id'] as string) || 'my-personal-notes';
+    roomId = sanitizeRoomId(rawRoom);
+  } catch (err: any) {
+    return res.status(400).json({
+      jsonrpc: '2.0',
+      id: req.body?.id ?? null,
+      error: { code: -32602, message: err?.message || 'Invalid room parameter' },
+    });
+  }
+
+  const clientSecret = (req.headers['x-sync-secret'] as string) || (req.query.secret as string) || '';
+  const store = roomSyncStore.get(roomId);
+  if (store?.secretHash) {
+    if (!clientSecret || !timingSafeMatch(hashSecret(clientSecret), store.secretHash)) {
+      return res.status(401).json({
+        jsonrpc: '2.0',
+        id: req.body?.id ?? null,
+        error: { code: -32000, message: 'Unauthorized: Room sync secret required to access notes.' },
+      });
+    }
+  }
+
   const { jsonrpc, id, method, params } = req.body || {};
 
   if (jsonrpc !== '2.0' || !method) {
@@ -372,8 +488,8 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Apple Notes Server listening on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, BIND_HOST, () => {
+    console.log(`Open Notes Server listening on http://${BIND_HOST}:${PORT}`);
   });
 }
 

@@ -1,7 +1,9 @@
 {
-  "name": "react-example",
+  "name": "open-notes",
+  "version": "1.0.0",
+  "description": "Open Notes — Ultra-Low RAM open-source Apple Notes clone for Windows & Web with AES-256-GCM encryption and MCP server",
+  "license": "MIT",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
