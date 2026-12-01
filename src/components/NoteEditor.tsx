@@ -1218,7 +1218,7 @@ export const NoteEditor: React.FC = () => {
                         : 'hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-neutral-200'
                     }`}
                   >
-                    <span>San Francisco</span>
+                    <span>Sans</span>
                     {(selectedNote.fontFamily || 'sans') === 'sans' && <Check className="w-3 h-3 text-white" />}
                   </button>
                   <button
@@ -1232,7 +1232,7 @@ export const NoteEditor: React.FC = () => {
                         : 'hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-neutral-200'
                     }`}
                   >
-                    <span>New York (Serif)</span>
+                    <span>Serif</span>
                     {selectedNote.fontFamily === 'serif' && <Check className="w-3 h-3 text-white" />}
                   </button>
                   <button
@@ -1246,7 +1246,7 @@ export const NoteEditor: React.FC = () => {
                         : 'hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-neutral-200'
                     }`}
                   >
-                    <span>SF Rounded</span>
+                    <span>Rounded</span>
                     {selectedNote.fontFamily === 'rounded' && <Check className="w-3 h-3 text-white" />}
                   </button>
                   <button
@@ -1772,12 +1772,12 @@ export const NoteEditor: React.FC = () => {
 
                   <span className="text-[11px] text-slate-400 dark:text-neutral-400 font-medium capitalize">
                     {selectedNote.fontFamily === 'serif'
-                      ? 'New York Serif'
+                      ? 'Serif'
                       : selectedNote.fontFamily === 'rounded'
-                      ? 'SF Rounded'
+                      ? 'Rounded'
                       : selectedNote.fontFamily === 'mono'
                       ? 'Monospace'
-                      : 'San Francisco'}
+                      : 'Sans'}
                   </span>
                 </div>
               )}

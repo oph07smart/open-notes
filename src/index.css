@@ -2,14 +2,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Plus Jakarta Sans", -system-ui, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --apple-amber: #EAA836;
   --apple-amber-hover: #D89626;
   --apple-selection: rgba(234, 168, 54, 0.25);
 }
 
 .font-apple-sans {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }
 
 .font-apple-serif {
@@ -21,7 +21,7 @@
 }
 
 .font-apple-mono {
-  font-family: "SF Mono", "JetBrains Mono", "Menlo", monospace;
+  font-family: "Cascadia Mono", Consolas, ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 /* Custom scrollbars matching macOS & Apple Notes */
