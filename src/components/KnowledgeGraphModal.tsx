@@ -38,6 +38,18 @@ export const KnowledgeGraphModal: React.FC<KnowledgeGraphModalProps> = ({ isOpen
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [resetTick, setResetTick] = useState(0);
 
+  // Escape closes the graph
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   const nodesRef = useRef<GraphNode[]>([]);
   const edgesRef = useRef<GraphEdge[]>([]);
   const draggingNodeRef = useRef<GraphNode | null>(null);

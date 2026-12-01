@@ -4,7 +4,7 @@
   <br />
   <br />
 
-  **An open-source Apple Notes clone for Windows & Web — with AES-256-GCM encryption, Second Brain Knowledge Graph, ThinkPad Stylus Drawing, Liquid Glass UI, and a built-in MCP Server.**
+  **A calm, open-source notes app for Windows & Web, inspired by Apple Notes — with AES-256-GCM encryption, Second Brain Knowledge Graph, ThinkPad Stylus Drawing, and a built-in MCP Server.**
 
   [![Build Windows .exe](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml/badge.svg)](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml)
   [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
@@ -23,12 +23,12 @@
     <td width="50%" align="center">
       <img src="docs/screenshots/demo-light.png" alt="Open Notes Light Mode" />
       <br />
-      <sub><b>Light Mode · Liquid Glass Toolbar &amp; Ruled Paper</b></sub>
+      <sub><b>Light Mode · Ruled Paper</b></sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/demo-dark.png" alt="Open Notes Dark Mode" />
       <br />
-      <sub><b>Dark Mode · macOS Sonoma Traffic Lights</b></sub>
+      <sub><b>Dark Mode</b></sub>
     </td>
   </tr>
   <tr>
@@ -49,7 +49,7 @@
 
 ## Why Open Notes?
 
-- **Authentic Apple Notes Feel**: Clean 3-pane layout (Folders & Tags, Notes List/Gallery, Distraction-Free Editor), Light & Dark themes, toggleable **Windows 11 Fluent / macOS Sonoma** window chrome, and **Liquid Glass** frosted toolbar.
+- **Familiar, calm feel**: Clean 3-pane layout (Folders & Tags, Notes List/Gallery, Editor) with real rich text (bold, headings, lists, checklists, highlights) and Light & Dark themes.
 - **Zero-Knowledge AES-256-GCM Vault**: Lock sensitive notes & passwords with real WebCrypto `PBKDF2-SHA256` (100,000 iterations) + `AES-256-GCM`. Locked notes auto-relock on switch/exit and require password verification to unlock or remove protection.
 - **Second Brain Knowledge Graph**: Obsidian-inspired force-directed graph with Global & Local scope, `[[Note]]` / `>>Note` bi-directional linking, live autocomplete, and **Linked Mentions** backlinks.
 - **Custom Tags & Folder Organization**: Create `#tags` inline in notes or via **`+ Add`** in the sidebar, filter instantly, and click **`Edit`** to delete or drag-and-drop reorder tags and custom folders.
@@ -59,15 +59,13 @@
 
 ---
 
-## Try It Now (Download Windows `.exe` from GitHub Actions)
+## Download
 
-You don't even need Node.js installed to test the Windows app:
+<p align="center"><img src="docs/screenshots/open-notes-demo.gif" alt="Open Notes demo" width="100%" /></p>
 
-1. Push this repo to GitHub and open the **Actions** tab.
-2. Click **Build Windows (.exe)** → **Run workflow** (or push to `main`).
-3. Once finished, download **`Open-Notes-Windows-x64`** from the **Artifacts** section at the bottom of the workflow run — it contains both the standalone portable `.exe` and installer.
+Get the latest **Open Notes Setup .exe** (installer) or the portable **.exe** from the [Releases page](../../releases/latest). No account or Node.js needed.
 
----
+Every build is checked automatically: GitHub launches the app on a clean Windows machine and confirms it opens (about 110 MB of RAM).
 
 ## Quick Start (Web & Local Dev)
 
@@ -126,7 +124,7 @@ open-notes/
 ├── src/
 │   ├── assets/images/       # App logo & GitHub README banner
 │   ├── components/          # Modular UI (Sidebar, NotesList, Editor, Graph, Modals)
-│   ├── context/             # NotesContext (state, vault, sync, custom tags)
+│   ├── context/             # NotesContext (state, vault, custom tags)
 │   └── utils/               # AES-256-GCM crypto, markdown/math/link helpers & tests
 ├── desktop/                 # Standalone Windows Electron (.exe) wrapper
 ├── public/                  # Static assets & SVG favicon

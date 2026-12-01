@@ -199,8 +199,37 @@ export const NoteEditor: React.FC = () => {
     setTimeout(() => setCopiedNoteLink(false), 2000);
   };
 
-  // Convert "# ", "- ", "[] " and "1. " typed at the start of a block into
-  // the matching rich block element.
+  // Resolve the block element that contains the caret, wrapping a bare text
+  // node in the editor root so shortcuts and math always have a block to edit.
+  const getCaretBlock = (editor: HTMLElement, range: Range): HTMLElement | null => {
+    let node: Node | null = range.startContainer;
+    while (node && node.nodeType !== Node.ELEMENT_NODE) {
+      node = node.parentNode;
+    }
+    let block = node as HTMLElement | null;
+    while (block && block !== editor && !/^(P|DIV|H1|H2|H3|LI)$/.test(block.tagName)) {
+      block = block.parentElement;
+    }
+    if (!block) return null;
+    if (block !== editor) return block;
+
+    let child: Node | null = range.startContainer;
+    while (child && child.parentNode !== editor) child = child.parentNode;
+    if (!child) return null;
+    if (child.nodeType === Node.TEXT_NODE) {
+      const paragraph = document.createElement('p');
+      editor.replaceChild(paragraph, child);
+      paragraph.appendChild(child);
+      return paragraph;
+    }
+    if (/^(P|DIV|H1|H2|H3)$/.test((child as HTMLElement).tagName)) {
+      return child as HTMLElement;
+    }
+    return null;
+  };
+
+  // Convert "# ", "- ", "* ", "1. ", "[] " and "[ ] " typed at the start of a
+  // block into the matching rich block element, in place and immediately.
   const applyTypingShortcut = (): boolean => {
     const editor = richEditorRef.current;
     if (!editor) return false;
@@ -209,42 +238,38 @@ export const NoteEditor: React.FC = () => {
     const range = selection.getRangeAt(0);
     if (!range.collapsed) return false;
 
-    let node: Node | null = range.startContainer;
-    while (node && node.nodeType !== Node.ELEMENT_NODE) {
-      node = node.parentNode;
-    }
-    let block = node as HTMLElement | null;
-    while (block && !/^(P|DIV|H1|H2|H3|LI)$/.test(block.tagName)) {
-      block = block.parentElement;
-    }
+    const block = getCaretBlock(editor, range);
     if (!block) return false;
-
-    if (block === editor) {
-      const paragraph = document.createElement('p');
-      while (editor.firstChild) paragraph.appendChild(editor.firstChild);
-      editor.appendChild(paragraph);
-      block = paragraph;
-    }
+    // Never rewrite an existing list item in place; the browser owns list nesting.
+    if (block.tagName === 'LI') return false;
 
     const text = block.textContent ?? '';
-    const match = text.match(/^(#{1,3}|-|\[\]|\d+\.)\s$/);
+    const match = text.match(/^(#{1,3}|[-*]|\[\]|\[ \]|\d+\.)\s([\s\S]*)$/);
     if (!match) return false;
 
     const marker = match[1];
-    const rest = text.slice(match[0].length);
+    const rest = match[2];
+    const markerLength = marker.length + 1;
+
+    // Remember where the caret was so it can be restored after the rewrite.
+    const preRange = range.cloneRange();
+    preRange.selectNodeContents(block);
+    preRange.setEnd(range.startContainer, range.startOffset);
+    const caretOffset = preRange.toString().length;
+
     let replacement: HTMLElement;
 
     if (marker.startsWith('#')) {
       const level = marker.length;
       replacement = document.createElement(`h${level}`);
       replacement.textContent = rest;
-    } else if (marker === '-') {
+    } else if (marker === '-' || marker === '*') {
       const list = document.createElement('ul');
       const item = document.createElement('li');
       item.textContent = rest;
       list.appendChild(item);
       replacement = list;
-    } else if (marker === '[]') {
+    } else if (marker === '[]' || marker === '[ ]') {
       const list = document.createElement('ul');
       list.className = 'checklist';
       const item = document.createElement('li');
@@ -272,8 +297,55 @@ export const NoteEditor: React.FC = () => {
       replacement.tagName === 'UL' || replacement.tagName === 'OL'
         ? replacement.querySelector('li') ?? replacement
         : replacement;
+
+    // Restore the caret just after the removed marker.
+    const nextOffset = Math.max(0, Math.min(rest.length, caretOffset - markerLength));
     const nextRange = document.createRange();
-    nextRange.selectNodeContents(target);
+    const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
+    let remaining = nextOffset;
+    let textNode: Text | null = null;
+    while (walker.nextNode()) {
+      const current = walker.currentNode as Text;
+      if (remaining <= current.length) {
+        textNode = current;
+        break;
+      }
+      remaining -= current.length;
+    }
+    if (textNode) {
+      nextRange.setStart(textNode, remaining);
+      nextRange.collapse(true);
+    } else {
+      nextRange.selectNodeContents(target);
+      nextRange.collapse(false);
+    }
+    selection.removeAllRanges();
+    selection.addRange(nextRange);
+    return true;
+  };
+
+  // Solve "expr =" at the end of the current block and append the answer.
+  const solveMathInCurrentBlock = (): boolean => {
+    const editor = richEditorRef.current;
+    if (!editor) return false;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return false;
+    const range = selection.getRangeAt(0);
+
+    const block = getCaretBlock(editor, range);
+    if (!block) return false;
+    // Never touch checklist items (the checkbox span would be wiped out).
+    if (block.querySelector('.rt-checkbox')) return false;
+
+    const text = block.textContent ?? '';
+    if (!text.trimEnd().endsWith('=')) return false;
+
+    const solved = evaluateMathNotes(text);
+    if (solved === text) return false;
+
+    block.textContent = solved;
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(block);
     nextRange.collapse(false);
     selection.removeAllRanges();
     selection.addRange(nextRange);
@@ -284,6 +356,7 @@ export const NoteEditor: React.FC = () => {
     const el = richEditorRef.current;
     if (!el || !selectedNote) return;
     applyTypingShortcut();
+    solveMathInCurrentBlock();
     const noteId = selectedNote.id;
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
@@ -347,6 +420,46 @@ export const NoteEditor: React.FC = () => {
     handleRichInput();
   };
 
+  // Pressing Enter on an empty list item leaves the list.
+  const handleListExitOnEnter = (): boolean => {
+    const editor = richEditorRef.current;
+    if (!editor) return false;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return false;
+    const range = selection.getRangeAt(0);
+    if (!range.collapsed) return false;
+
+    let node: Node | null = range.startContainer;
+    while (node && node.nodeType !== Node.ELEMENT_NODE) {
+      node = node.parentNode;
+    }
+    const li = (node as HTMLElement | null)?.closest('li');
+    if (!li) return false;
+    const list = li.parentElement;
+    if (!list || (list.tagName !== 'UL' && list.tagName !== 'OL')) return false;
+
+    const text = (li.textContent ?? '').replace(/\u200b/g, '').trim();
+    if (text) return false;
+
+    const paragraph = document.createElement('p');
+    paragraph.appendChild(document.createElement('br'));
+
+    if (list.children.length > 1) {
+      li.remove();
+      list.after(paragraph);
+    } else {
+      list.replaceWith(paragraph);
+    }
+
+    const nextRange = document.createRange();
+    nextRange.setStart(paragraph, 0);
+    nextRange.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(nextRange);
+    handleRichInput();
+    return true;
+  };
+
   const handleRichKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
       const key = event.key.toLowerCase();
@@ -362,6 +475,15 @@ export const NoteEditor: React.FC = () => {
         handleRichInput();
         return;
       }
+    }
+
+    if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const solved = solveMathInCurrentBlock();
+      if (handleListExitOnEnter()) {
+        event.preventDefault();
+        return;
+      }
+      if (solved) handleRichInput();
     }
   };
 
@@ -1283,8 +1405,13 @@ export const NoteEditor: React.FC = () => {
                   </button>
                   <button
                     onClick={() => {
-                      const solved = evaluateMathNotes(selectedNote.body);
-                      if (solved !== selectedNote.body) {
+                      const el = richEditorRef.current;
+                      const source =
+                        editorMode === 'rich' && richSubMode === 'write' && el
+                          ? htmlToMarkdown(el.innerHTML)
+                          : selectedNote.body;
+                      const solved = evaluateMathNotes(source);
+                      if (solved !== source) {
                         updateNote(selectedNote.id, { body: solved });
                         setRichVersion(v => v + 1);
                       }

@@ -47,9 +47,14 @@ function createWindow() {
     }
   });
 
-  // Block sensitive permission requests (geolocation, notifications, camera, microphone)
-  win.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => {
-    callback(false);
+  // Allow only audio capture (microphone for voice memos); block everything else
+  // (camera, geolocation, notifications, ...).
+  win.webContents.session.setPermissionRequestHandler((_webContents, permission, callback, details) => {
+    const types = (details && details.mediaTypes) || [];
+    callback(permission === 'media' && types.length > 0 && types.every((t) => t === 'audio'));
+  });
+  win.webContents.session.setPermissionCheckHandler((_webContents, permission, _origin, details) => {
+    return permission === 'media' && (!details || !details.mediaType || details.mediaType === 'audio');
   });
 }
 

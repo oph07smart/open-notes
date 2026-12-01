@@ -285,18 +285,31 @@ export function solveMathExpression(expr: string): number | null {
 }
 
 /**
- * Replaces arithmetic statements ending with '=' with their solved value in Apple Math Notes style
+ * Replaces arithmetic statements ending with '=' with their solved value.
+ * Works line by line so an already solved line is never solved twice.
  */
 export function evaluateMathNotes(content: string): string {
   if (!content) return '';
-  // Pattern matches expressions like: 25 * 4 = or (100 + 50) / 2 =
-  return content.replace(/(^|[\s\n])([\d\s+\-*/().%^]{2,})\s*=\s*(?!\d)/gm, (match, prefix, expr) => {
-    const solution = solveMathExpression(expr);
-    if (solution !== null) {
+  return content
+    .split('\n')
+    .map(line => {
+      const trimmed = line.trimEnd();
+      if (!trimmed.endsWith('=')) return line;
+      const eqIndex = trimmed.lastIndexOf('=');
+      const before = trimmed.slice(0, eqIndex);
+      // Only solve when there is exactly one '=' on the line.
+      if (before.includes('=')) return line;
+      const match = before.match(/([\d(][\d\s+\-*/().%^]*)$/);
+      if (!match) return line;
+      const expr = match[1];
+      // Require a real operator so "Chapter 3 =" is left alone.
+      if (!/[+\-*/%^()]/.test(expr)) return line;
+      const prefix = before.slice(0, before.length - expr.length);
+      const solution = solveMathExpression(expr);
+      if (solution === null) return line;
       return `${prefix}${expr.trim()} = ${solution}`;
-    }
-    return match;
-  });
+    })
+    .join('\n');
 }
 
 /**
@@ -322,4 +335,41 @@ export function extractNoteLinks(content: string): string[] {
   }
 
   return Array.from(links);
+}
+
+/**
+ * Legacy label mapping for data saved by older builds.
+ */
+const LEGACY_LABEL_MAP: Record<string, string> = {
+  'all icloud': 'All Notes',
+  icloud: 'Folders',
+};
+
+/**
+ * Maps a single legacy label ("All iCloud" / "iCloud") to its new name.
+ * Any other value is returned unchanged.
+ */
+export function migrateLegacyLabel(value: string): string {
+  const mapped = LEGACY_LABEL_MAP[String(value).trim().toLowerCase()];
+  return mapped ?? value;
+}
+
+export interface LegacyLabelFields {
+  name?: string;
+  title?: string;
+  tags?: string[];
+}
+
+/**
+ * Applies the legacy label migration to every note/folder field that can
+ * store a user-visible label (name, title, tags).
+ */
+export function migrateLegacyLabels<T extends LegacyLabelFields>(items: T[]): T[] {
+  return items.map(item => {
+    const next: LegacyLabelFields = { ...item };
+    if (typeof next.name === 'string') next.name = migrateLegacyLabel(next.name);
+    if (typeof next.title === 'string') next.title = migrateLegacyLabel(next.title);
+    if (Array.isArray(next.tags)) next.tags = next.tags.map(t => migrateLegacyLabel(t));
+    return next as unknown as T;
+  });
 }

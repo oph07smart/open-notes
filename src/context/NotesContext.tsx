@@ -5,6 +5,7 @@ import {
   extractTags,
   resolveSyncConflicts,
   estimateMemoryUsage,
+  migrateLegacyLabels,
 } from '../utils/notes-logic';
 import { encryptNoteBody, decryptNoteBody } from '../utils/crypto-lock';
 
@@ -109,20 +110,20 @@ const INITIAL_NOTES: Note[] = [
     title: 'Welcome to Open Notes',
     body: `# Welcome to Open Notes
 
-A calm, ultra-lightweight note-taking app for Windows with **Markdown support**, **Lenovo ThinkPad stylus drawing**, and **seamless cross-device sync**.
+A calm, ultra-lightweight note-taking app for Windows with **Markdown support**, **stylus drawing**, and an **encrypted vault**.
 
 ## Collapsible Sections & Headings
-Click any heading above or on the small chevron to fold or expand sections, just like macOS Sonoma & Sequoia Apple Notes!
+Click any heading above or on the small chevron to fold or expand sections.
 
 ## Five-Color Highlights
-Organize your thoughts with the authentic Apple color palette:
-- ==Yellow Amber== (Classic Apple warm accent)
-- ==mint:Mint Green== (Fresh, completed tasks)
-- ==pink:Rose Pink== (High priority, urgent items)
-- ==purple:Violet Purple== (Creative inspiration & design)
-- ==blue:Sky Blue== (Technical notes & specifications)
+Organize your thoughts with five highlight colors:
+- ==Yellow Amber== (warm accent)
+- ==mint:Mint Green== (fresh, completed tasks)
+- ==pink:Rose Pink== (high priority, urgent items)
+- ==purple:Violet Purple== (creative inspiration & design)
+- ==blue:Sky Blue== (technical notes & specifications)
 
-## Math Notes (iOS 18)
+## Math Notes
 Write any math calculation ending with an equals sign \`=\` and press **Math** in the toolbar:
 - Budget: 250 * 1.08 = 270
 - Calculation: (45 + 15) / 2 = 30
@@ -133,12 +134,12 @@ Click directly on linked notes to navigate instantly:
 - >>Markdown & Interactive Checklists Guide
 - [[Windows Desktop & Electron (.exe) Integration]]
 
-## Lenovo ThinkPad Stylus Drawing
-Tap **Draw** in the toolbar to launch the Apple PencilKit-inspired canvas. Features full active stylus pressure sensitivity (\`e.pressure\`), smooth ballpoint pen, sketch pencil, and highlighter markup tools!
+## Stylus Drawing
+Tap **Draw** in the toolbar to open the drawing canvas. It supports active stylus pressure, a smooth ballpoint pen, a sketch pencil, and a highlighter.
 
 > "Simplicity is the ultimate sophistication." — Leonardo da Vinci`,
     folderId: 'notes',
-    tags: ['apple', 'windows', 'productivity', 'math'],
+    tags: ['notes', 'windows', 'productivity', 'math'],
     paperStyle: 'ruled',
     isPinned: true,
     isLocked: false,
@@ -156,7 +157,7 @@ This notes app gives you full markdown power with a calm, native-feeling layout.
 ### Interactive Checklists
 Checklists here are interactive! Click them in preview mode to toggle them:
 - [x] Create project structure
-- [x] Configure Apple warm amber theme (#EAA836)
+- [x] Configure the warm amber theme (#EAA836)
 - [x] Add real-time cross-device sync
 - [x] Add Lenovo ThinkPad stylus pressure drawing
 - [x] Implement Math Notes (iOS 18)
@@ -297,7 +298,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const saved = localStorage.getItem('apple_notes_data');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return migrateLegacyLabels(parsed);
       }
     } catch (e) {
       console.warn('Failed to load notes from storage', e);
@@ -310,7 +311,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const saved = localStorage.getItem('apple_notes_folders');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) return migrateLegacyLabels(parsed);
       }
     } catch (e) {
       console.warn('Failed to load folders from storage', e);
@@ -994,7 +995,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `AppleNotes_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `OpenNotes_Backup_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }, [notes, folders]);
