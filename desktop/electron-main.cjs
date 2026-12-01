@@ -8,6 +8,8 @@ app.commandLine.appendSwitch('js-flags', '--max-old-space-size=256');
 app.commandLine.appendSwitch('disable-gpu-memory-buffer-compositor-resources');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
+const bundledIndex = path.join(__dirname, 'dist', 'index.html');
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
@@ -25,7 +27,7 @@ function createWindow() {
       spellcheck: true,
       backgroundThrottling: true,
     },
-    icon: path.join(__dirname, 'logo.svg'),
+    icon: path.join(__dirname, 'logo.png'),
   });
 
   win.loadURL(process.env.OPEN_NOTES_URL || (fs.existsSync(bundledIndex) ? `file://${bundledIndex}` : 'http://localhost:3000'));

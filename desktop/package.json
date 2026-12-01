@@ -14,9 +14,14 @@
     "files": [
       "electron-main.cjs",
       "logo.svg",
-      "dist/**/*"
+      "logo.png",
+      "dist/**/*",
+      "!dist/win-unpacked/**",
+      "!dist/*.yaml",
+      "!dist/*.yml"
     ],
     "win": {
+      "icon": "logo.ico",
       "target": [
         "portable",
         "nsis"
