@@ -71,6 +71,23 @@ jobs:
         working-directory: desktop
         run: npm run build:exe
 
+      - name: Smoke test - the built app opens and shows notes on a clean Windows machine
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $exe = Get-ChildItem dist/win-unpacked -Filter "*.exe" | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--remote-debugging-port=9333' -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 30 -and -not $ok; $i++) {
+            Start-Sleep 2
+            try { $t = Invoke-RestMethod http://127.0.0.1:9333/json; if ($t | Where-Object { $_.type -eq 'page' -and $_.title -like '*Open Notes*' }) { $ok = $true } } catch {}
+          }
+          if ($p.HasExited) { throw "The app quit on launch" }
+          if (-not $ok) { throw "The app window never loaded the notes page" }
+          $mb = [int]((Get-Process | Where-Object { $_.ProcessName -eq $exe.BaseName } | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)
+          Write-Host "App opened and loaded. Private memory: $mb MB"
+          Stop-Process -Id $p.Id -Force
+
       - name: Upload Windows .exe artifact
         uses: actions/upload-artifact@v4
         with:
