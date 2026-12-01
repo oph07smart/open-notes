@@ -128,3 +128,11 @@
 .rich-editor ol { list-style: decimal; padding-left: 1.5em; }
 .rich-editor code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 4px; background: rgba(0,0,0,0.06); }
 .rich-editor a { color: #d4891c; text-decoration: underline; }
+
+/* Highlight colours (==mint:text== etc.) */
+mark { background: #FFE45C; color: #1D1D1F; border-radius: 3px; padding: 0 2px; }
+mark[data-color="mint"], mark[data-color="green"] { background: #B6F0C6; }
+mark[data-color="pink"], mark[data-color="rose"] { background: #FFC4D6; }
+mark[data-color="purple"], mark[data-color="violet"] { background: #DCCBFF; }
+mark[data-color="blue"], mark[data-color="sky"] { background: #BFE2FF; }
+mark[data-color="yellow"] { background: #FFE45C; }

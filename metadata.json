@@ -1,6 +1,6 @@
 {
-  "name": "Notes — Apple Notes for Windows & Web",
-  "description": "Native-feeling Apple Notes desktop clone for Windows with rich folder hierarchies, cross-device sync, markdown formatting, and ultra-low RAM footprint.",
+  "name": "Open Notes",
+  "description": "Calm, private notes app for Windows with folders, markdown formatting, and ultra-low RAM footprint.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
