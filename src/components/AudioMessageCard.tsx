@@ -188,7 +188,7 @@ export const AudioMessageCard: React.FC<AudioMessageCardProps> = ({ memo, onDele
 
         {showTranscript && (
           <div className="mt-2 p-2.5 rounded-xl bg-white/70 dark:bg-black/20 text-slate-700 dark:text-neutral-300 leading-relaxed font-sans text-xs">
-            {memo.title || 'Audio recording transcribed note from Open Apple Notes.'}
+            {memo.title || 'Audio recording transcribed note from Open Notes.'}
           </div>
         )}
       </div>

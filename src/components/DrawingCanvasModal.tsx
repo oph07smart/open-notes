@@ -278,7 +278,7 @@ export const DrawingCanvasModal: React.FC<DrawingCanvasModalProps> = ({
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#EAA836]" />
             <h3 className="text-xs font-bold text-slate-800 dark:text-neutral-100">
-              Apple Notes Markup &amp; Stylus Canvas
+              Drawing &amp; Stylus Canvas
             </h3>
             <span className="text-[11px] text-slate-400 dark:text-neutral-400 hidden sm:inline">
               · Lenovo Stylus &amp; Pen Pressure Enabled

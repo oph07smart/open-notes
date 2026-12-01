@@ -28,8 +28,6 @@ interface NotesContextType {
   setEditorMode: (mode: EditorMode) => void;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
-  liquidGlass: boolean;
-  setLiquidGlass: React.Dispatch<React.SetStateAction<boolean>>;
   windowChrome: WindowChrome;
   setWindowChrome: (chrome: WindowChrome) => void;
   
@@ -92,7 +90,7 @@ interface NotesContextType {
 const NotesContext = createContext<NotesContextType | undefined>(undefined);
 
 const INITIAL_FOLDERS: Folder[] = [
-  { id: 'all', name: 'All iCloud', isSystem: true, icon: 'folders' },
+  { id: 'all', name: 'All Notes', isSystem: true, icon: 'folders' },
   { id: 'notes', name: 'Notes', isSystem: true, icon: 'folder' },
   { id: 'quick', name: 'Quick Notes', isSystem: true, icon: 'edit-3' },
   { id: 'sketches', name: 'Sketches', isSystem: true, icon: 'edit' },
@@ -108,15 +106,15 @@ const INITIAL_FOLDERS: Folder[] = [
 const INITIAL_NOTES: Note[] = [
   {
     id: 'note-welcome',
-    title: 'Welcome to Apple Notes for Windows',
-    body: `# Welcome to Apple Notes for Windows
+    title: 'Welcome to Open Notes',
+    body: `# Welcome to Open Notes
 
-A native-feeling, ultra-lightweight clone of macOS Apple Notes designed specifically for Windows users seeking a clean, distraction-free note-taking experience with **Markdown support**, **Lenovo ThinkPad stylus drawing**, and **seamless cross-device sync**.
+A calm, ultra-lightweight note-taking app for Windows with **Markdown support**, **Lenovo ThinkPad stylus drawing**, and **seamless cross-device sync**.
 
 ## Collapsible Sections & Headings
 Click any heading above or on the small chevron to fold or expand sections, just like macOS Sonoma & Sequoia Apple Notes!
 
-## Apple Notes Sequoia 5-Color Highlights
+## Five-Color Highlights
 Organize your thoughts with the authentic Apple color palette:
 - ==Yellow Amber== (Classic Apple warm accent)
 - ==mint:Mint Green== (Fresh, completed tasks)
@@ -153,7 +151,7 @@ Tap **Draw** in the toolbar to launch the Apple PencilKit-inspired canvas. Featu
     title: 'Markdown & Interactive Checklists Guide',
     body: `# Markdown & Formatting Guide
 
-This notes app gives you full markdown power alongside the Apple Notes aesthetic.
+This notes app gives you full markdown power with a calm, native-feeling layout.
 
 ### Interactive Checklists
 Checklists here are interactive! Click them in preview mode to toggle them:
@@ -166,7 +164,7 @@ Checklists here are interactive! Click them in preview mode to toggle them:
 - [ ] Star on GitHub
 
 ### Note Navigation
-Navigate back to >>Welcome to Apple Notes for Windows or read about [[Quick Thoughts & Brainstorming]].
+Navigate back to >>Welcome to Open Notes or read about [[Quick Thoughts & Brainstorming]].
 
 ### Code Blocks
 \`\`\`typescript
@@ -177,7 +175,7 @@ function calculateEfficiency(ramMb: number): string {
 \`\`\`
 
 ### Data Tables
-| Feature | Apple Notes Windows | Standard Notepad | Heavy Note Apps |
+| Feature | Open Notes | Standard Notepad | Heavy Note Apps |
 | :--- | :--- | :--- | :--- |
 | RAM Usage | **~120 MB** | ~35 MB | 650 MB - 1.2 GB |
 | Markdown | Yes (Rich & Live) | No | Yes |
@@ -234,7 +232,7 @@ This is a password-protected note. Your secret credentials, WiFi passwords, and 
 - Gift contribution pool code: #7829-VIP
 - Master Safe PIN: 8492
 
-### Password Security in Open Apple Notes
+### Password Security in Open Notes
 - Notes locked with a password hide their preview snippet in both List and Gallery views.
 - Content is protected behind client-side password verification.
 - AI Agent prompt export and markdown export are blocked unless the note is actively unlocked with your password.
@@ -329,7 +327,6 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [editorMode, setEditorMode] = useState<EditorMode>('rich');
   const [typewriterMode, setTypewriterMode] = useState<boolean>(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>('light');
-  const [liquidGlass, setLiquidGlass] = useState<boolean>(true);
   const [windowChrome, setWindowChrome] = useState<WindowChrome>('windows');
   // Persistent tag list (never auto-deletes tags when text is edited; supports user add/delete/reorder)
   const [customTags, setCustomTags] = useState<string[]>(() => {
@@ -498,16 +495,6 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       cancelled = true;
     };
   }, [notes]);
-
-  // Apply liquid-glass class to document root
-  useEffect(() => {
-    const root = document.documentElement;
-    if (liquidGlass) {
-      root.classList.add('liquid-glass-enabled');
-    } else {
-      root.classList.remove('liquid-glass-enabled');
-    }
-  }, [liquidGlass]);
 
   // Get active selected note object (injecting decrypted body from in-memory vault if unlocked)
   const selectedNote = useMemo(() => {
@@ -1097,8 +1084,6 @@ ${note.body}
         setTypewriterMode,
         themeMode,
         setThemeMode,
-        liquidGlass,
-        setLiquidGlass,
         windowChrome,
         setWindowChrome,
         createNote,

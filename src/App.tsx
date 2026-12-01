@@ -4,10 +4,6 @@ import { WindowFrame } from './components/WindowFrame';
 import { FolderSidebar } from './components/FolderSidebar';
 import { NotesList } from './components/NotesList';
 import { NoteEditor } from './components/NoteEditor';
-import { SyncModal } from './components/SyncModal';
-import { ElectronPackagerModal } from './components/ElectronPackagerModal';
-import { PerformanceMonitorModal } from './components/PerformanceMonitorModal';
-import { McpConnectModal } from './components/McpConnectModal';
 import { KnowledgeGraphModal } from './components/KnowledgeGraphModal';
 
 const NotesAppContent: React.FC = () => {
@@ -23,10 +19,6 @@ const NotesAppContent: React.FC = () => {
   } = useNotes();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
-  const [isPackagerModalOpen, setIsPackagerModalOpen] = useState(false);
-  const [isPerformanceModalOpen, setIsPerformanceModalOpen] = useState(false);
-  const [isMcpModalOpen, setIsMcpModalOpen] = useState(false);
   const [isGraphModalOpen, setIsGraphModalOpen] = useState(false);
 
   // Check URL params for room sync
@@ -96,10 +88,6 @@ const NotesAppContent: React.FC = () => {
     <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#F5F5F7] dark:bg-[#1E1E1E] text-slate-800 dark:text-neutral-100 font-sans">
       {/* Top Window Chrome */}
       <WindowFrame
-        onOpenSync={() => setIsSyncModalOpen(true)}
-        onOpenPackager={() => setIsPackagerModalOpen(true)}
-        onOpenPerformance={() => setIsPerformanceModalOpen(true)}
-        onOpenMcp={() => setIsMcpModalOpen(true)}
         onOpenGraph={() => setIsGraphModalOpen(true)}
         isSidebarOpen={isSidebarOpen}
         setIsSidebarOpen={setIsSidebarOpen}
@@ -118,26 +106,6 @@ const NotesAppContent: React.FC = () => {
       </div>
 
       {/* Modals */}
-      <SyncModal
-        isOpen={isSyncModalOpen}
-        onClose={() => setIsSyncModalOpen(false)}
-      />
-
-      <ElectronPackagerModal
-        isOpen={isPackagerModalOpen}
-        onClose={() => setIsPackagerModalOpen(false)}
-      />
-
-      <PerformanceMonitorModal
-        isOpen={isPerformanceModalOpen}
-        onClose={() => setIsPerformanceModalOpen(false)}
-      />
-
-      <McpConnectModal
-        isOpen={isMcpModalOpen}
-        onClose={() => setIsMcpModalOpen(false)}
-      />
-
       <KnowledgeGraphModal
         isOpen={isGraphModalOpen}
         onClose={() => setIsGraphModalOpen(false)}

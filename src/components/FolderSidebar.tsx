@@ -140,7 +140,7 @@ export const FolderSidebar: React.FC = () => {
       {/* Sidebar Top: Account Grouping (Matching macOS Apple Notes) */}
       <div className="p-3 pb-2 flex items-center justify-between">
         <span className="text-[11px] font-semibold tracking-wider text-slate-500 dark:text-neutral-400">
-          iCloud
+          Folders
         </span>
         <button
           onClick={() => setIsCreatingFolder(true)}
