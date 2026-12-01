@@ -1,6 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useNotes } from '../context/NotesContext';
 import { toggleChecklistInMarkdown, formatAppleDate, evaluateMathNotes, extractNoteLinks } from '../utils/notes-logic';
+import {
+  markdownToHtml,
+  htmlToMarkdown,
+  CHECKBOX_STYLE_UNCHECKED,
+  CHECKBOX_STYLE_CHECKED,
+} from '../utils/richtext';
 import { DrawingCanvasModal } from './DrawingCanvasModal';
 import { VoiceRecorderModal } from './VoiceRecorderModal';
 import { LockNoteModal, LockModalMode } from './LockNoteModal';
@@ -79,6 +85,9 @@ export const NoteEditor: React.FC = () => {
   } = useNotes();
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const richEditorRef = useRef<HTMLDivElement>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const currentNoteIdRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [copiedCodeIndex, setCopiedCodeIndex] = useState<number | null>(null);
@@ -93,12 +102,7 @@ export const NoteEditor: React.FC = () => {
   const [copiedAiPrompt, setCopiedAiPrompt] = useState(false);
   const [richSubMode, setRichSubMode] = useState<'write' | 'preview'>('write');
   const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set());
-  const [mentionState, setMentionState] = useState<{
-    query: string;
-    triggerStart: number;
-    triggerType: '[[' | '>>';
-    selectedIndex: number;
-  } | null>(null);
+  const [richVersion, setRichVersion] = useState(0);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -107,16 +111,40 @@ export const NoteEditor: React.FC = () => {
     el.style.height = `${Math.max(460, el.scrollHeight + 24)}px`;
   }, [selectedNote?.body, selectedNote?.id, editorMode, richSubMode]);
 
+  useEffect(() => {
+    currentNoteIdRef.current = selectedNote?.id ?? null;
+  }, [selectedNote?.id]);
+
+  // Load Markdown into the rich editor only when the note (or mode) changes,
+  // so the caret does not jump on every keystroke.
+  useEffect(() => {
+    const el = richEditorRef.current;
+    if (!el) return;
+    if (editorMode !== 'rich' || richSubMode !== 'write') return;
+    if (!selectedNote) return;
+    el.innerHTML = markdownToHtml(selectedNote.body) || '<p><br></p>';
+  }, [selectedNote?.id, editorMode, richSubMode, richVersion]);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, []);
+
   // Put the cursor in the editor immediately when a brand-new note is created
   useEffect(() => {
     if (!selectedNote) return;
     if (selectedNote.title !== 'New Note' || selectedNote.body) return;
     setRichSubMode('write');
     const timer = setTimeout(() => {
-      const el = textareaRef.current;
+      const el = richEditorRef.current ?? textareaRef.current;
       if (el) {
         el.focus();
-        el.setSelectionRange(0, 0);
+        if (el instanceof HTMLTextAreaElement) {
+          el.setSelectionRange(0, 0);
+        }
       }
     }, 0);
     return () => clearTimeout(timer);
@@ -129,21 +157,10 @@ export const NoteEditor: React.FC = () => {
       return;
     }
     const active = document.activeElement as HTMLElement | null;
-    if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT')) {
+    if (active && (active.tagName === 'TEXTAREA' || active.tagName === 'INPUT' || active.isContentEditable)) {
       active.blur();
     }
   };
-
-  const mentionCandidates = mentionState
-    ? notes
-        .filter(
-          n =>
-            !n.isDeleted &&
-            n.id !== selectedNote?.id &&
-            n.title.toLowerCase().includes(mentionState.query.toLowerCase())
-        )
-        .slice(0, 6)
-    : [];
 
   const backlinks = selectedNote
     ? notes.filter(n => {
@@ -152,44 +169,6 @@ export const NoteEditor: React.FC = () => {
         return links.some(l => l.toLowerCase() === selectedNote.title.toLowerCase());
       })
     : [];
-
-  const handleBodyChange = (value: string, cursorPos: number) => {
-    if (!selectedNote) return;
-    updateNote(selectedNote.id, { body: value });
-
-    const beforeCursor = value.slice(0, cursorPos);
-    const match = beforeCursor.match(/(\[\[|>>)([^\[\]\n<>]*)$/);
-    if (match) {
-      setMentionState({
-        triggerType: match[1] as '[[' | '>>',
-        query: match[2],
-        triggerStart: cursorPos - match[0].length,
-        selectedIndex: 0,
-      });
-    } else {
-      setMentionState(null);
-    }
-  };
-
-  const insertMention = (targetTitle: string) => {
-    if (!selectedNote || !mentionState || !textareaRef.current) return;
-    const cursorPos = textareaRef.current.selectionStart;
-    const before = selectedNote.body.slice(0, mentionState.triggerStart);
-    const after = selectedNote.body.slice(cursorPos);
-    const inserted =
-      mentionState.triggerType === '[[' ? `[[${targetTitle}]]` : `>>"${targetTitle}"`;
-    const nextBody = `${before}${inserted}${after}`;
-    updateNote(selectedNote.id, { body: nextBody });
-    setMentionState(null);
-
-    setTimeout(() => {
-      if (textareaRef.current) {
-        const nextPos = before.length + inserted.length;
-        textareaRef.current.focus();
-        textareaRef.current.setSelectionRange(nextPos, nextPos);
-      }
-    }, 10);
-  };
 
   const fontFamilyClass =
     selectedNote?.fontFamily === 'serif'
@@ -220,6 +199,192 @@ export const NoteEditor: React.FC = () => {
     setTimeout(() => setCopiedNoteLink(false), 2000);
   };
 
+  // Convert "# ", "- ", "[] " and "1. " typed at the start of a block into
+  // the matching rich block element.
+  const applyTypingShortcut = (): boolean => {
+    const editor = richEditorRef.current;
+    if (!editor) return false;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return false;
+    const range = selection.getRangeAt(0);
+    if (!range.collapsed) return false;
+
+    let node: Node | null = range.startContainer;
+    while (node && node.nodeType !== Node.ELEMENT_NODE) {
+      node = node.parentNode;
+    }
+    let block = node as HTMLElement | null;
+    while (block && !/^(P|DIV|H1|H2|H3|LI)$/.test(block.tagName)) {
+      block = block.parentElement;
+    }
+    if (!block) return false;
+
+    if (block === editor) {
+      const paragraph = document.createElement('p');
+      while (editor.firstChild) paragraph.appendChild(editor.firstChild);
+      editor.appendChild(paragraph);
+      block = paragraph;
+    }
+
+    const text = block.textContent ?? '';
+    const match = text.match(/^(#{1,3}|-|\[\]|\d+\.)\s$/);
+    if (!match) return false;
+
+    const marker = match[1];
+    const rest = text.slice(match[0].length);
+    let replacement: HTMLElement;
+
+    if (marker.startsWith('#')) {
+      const level = marker.length;
+      replacement = document.createElement(`h${level}`);
+      replacement.textContent = rest;
+    } else if (marker === '-') {
+      const list = document.createElement('ul');
+      const item = document.createElement('li');
+      item.textContent = rest;
+      list.appendChild(item);
+      replacement = list;
+    } else if (marker === '[]') {
+      const list = document.createElement('ul');
+      list.className = 'checklist';
+      const item = document.createElement('li');
+      item.setAttribute('data-checked', 'false');
+      const box = document.createElement('span');
+      box.className = 'rt-checkbox';
+      box.setAttribute('contenteditable', 'false');
+      box.setAttribute('style', CHECKBOX_STYLE_UNCHECKED);
+      item.appendChild(box);
+      item.appendChild(document.createTextNode(rest));
+      list.appendChild(item);
+      replacement = list;
+    } else {
+      const list = document.createElement('ol');
+      const item = document.createElement('li');
+      item.setAttribute('data-num', '1');
+      item.textContent = rest;
+      list.appendChild(item);
+      replacement = list;
+    }
+
+    block.replaceWith(replacement);
+
+    const target =
+      replacement.tagName === 'UL' || replacement.tagName === 'OL'
+        ? replacement.querySelector('li') ?? replacement
+        : replacement;
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(target);
+    nextRange.collapse(false);
+    selection.removeAllRanges();
+    selection.addRange(nextRange);
+    return true;
+  };
+
+  const handleRichInput = () => {
+    const el = richEditorRef.current;
+    if (!el || !selectedNote) return;
+    applyTypingShortcut();
+    const noteId = selectedNote.id;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      if (currentNoteIdRef.current !== noteId) return;
+      updateNote(noteId, { body: htmlToMarkdown(el.innerHTML) });
+    }, 300);
+  };
+
+  const wrapSelection = (tagName: string, attrs?: Record<string, string>) => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    if (range.collapsed) return;
+    const wrapper = document.createElement(tagName);
+    if (attrs) {
+      for (const [key, value] of Object.entries(attrs)) {
+        wrapper.setAttribute(key, value);
+      }
+    }
+    try {
+      range.surroundContents(wrapper);
+    } catch {
+      const fragment = range.extractContents();
+      wrapper.appendChild(fragment);
+      range.insertNode(wrapper);
+    }
+    selection.removeAllRanges();
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(wrapper);
+    selection.addRange(nextRange);
+    handleRichInput();
+  };
+
+  const insertChecklistBlock = () => {
+    const el = richEditorRef.current;
+    if (!el) return;
+    el.focus();
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+    const range = selection.getRangeAt(0);
+    const list = document.createElement('ul');
+    list.className = 'checklist';
+    const item = document.createElement('li');
+    item.setAttribute('data-checked', 'false');
+    const box = document.createElement('span');
+    box.className = 'rt-checkbox';
+    box.setAttribute('contenteditable', 'false');
+    box.setAttribute('style', CHECKBOX_STYLE_UNCHECKED);
+    item.appendChild(box);
+    list.appendChild(item);
+    range.deleteContents();
+    range.insertNode(list);
+    const nextRange = document.createRange();
+    nextRange.setStart(item, item.childNodes.length);
+    nextRange.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(nextRange);
+    handleRichInput();
+  };
+
+  const handleRichKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey) {
+      const key = event.key.toLowerCase();
+      if (key === 'b') {
+        event.preventDefault();
+        document.execCommand('bold');
+        handleRichInput();
+        return;
+      }
+      if (key === 'i') {
+        event.preventDefault();
+        document.execCommand('italic');
+        handleRichInput();
+        return;
+      }
+    }
+  };
+
+  const handleRichPaste = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const text = event.clipboardData.getData('text/plain');
+    document.execCommand('insertText', false, text);
+    handleRichInput();
+  };
+
+  const handleRichClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    const box = target.closest('.rt-checkbox') as HTMLElement | null;
+    if (!box) return;
+    const item = box.closest('li');
+    if (!item) return;
+    const checked = item.getAttribute('data-checked') === 'true';
+    item.setAttribute('data-checked', checked ? 'false' : 'true');
+    box.setAttribute('style', checked ? CHECKBOX_STYLE_UNCHECKED : CHECKBOX_STYLE_CHECKED);
+    box.textContent = checked ? '' : '✓';
+    handleRichInput();
+  };
+
   if (!selectedNote) {
     return (
       <main className="flex-1 bg-[#FAFAFA] dark:bg-[#1E1E1E] flex flex-col items-center justify-center p-6 text-center select-none">
@@ -236,8 +401,35 @@ export const NoteEditor: React.FC = () => {
 
   const folder = folders.find(f => f.id === selectedNote.folderId);
 
+  const isRichWrite = editorMode === 'rich' && richSubMode === 'write';
+
   // Helper to insert markdown format at cursor
   const insertFormatting = (prefix: string, suffix: string = '') => {
+    if (isRichWrite) {
+      if (prefix === '**') {
+        document.execCommand('bold');
+        handleRichInput();
+        return;
+      }
+      if (prefix === '*') {
+        document.execCommand('italic');
+        handleRichInput();
+        return;
+      }
+      if (prefix === '==') {
+        wrapSelection('mark');
+        return;
+      }
+      if (prefix.startsWith('==') && prefix.endsWith(':')) {
+        wrapSelection('mark', { 'data-color': prefix.slice(2, -1) });
+        return;
+      }
+      if (prefix === '```\n') {
+        wrapSelection('code');
+        return;
+      }
+    }
+
     const textarea = textareaRef.current;
     if (!textarea) return;
 
@@ -258,6 +450,43 @@ export const NoteEditor: React.FC = () => {
   };
 
   const insertBlockPrefix = (prefix: string) => {
+    if (isRichWrite) {
+      if (prefix === '# ') {
+        document.execCommand('formatBlock', false, 'h1');
+        handleRichInput();
+        return;
+      }
+      if (prefix === '## ') {
+        document.execCommand('formatBlock', false, 'h2');
+        handleRichInput();
+        return;
+      }
+      if (prefix === '### ') {
+        document.execCommand('formatBlock', false, 'h3');
+        handleRichInput();
+        return;
+      }
+      if (prefix === '- ') {
+        document.execCommand('insertUnorderedList');
+        handleRichInput();
+        return;
+      }
+      if (prefix === '1. ') {
+        document.execCommand('insertOrderedList');
+        handleRichInput();
+        return;
+      }
+      if (prefix === '- [ ] ') {
+        insertChecklistBlock();
+        return;
+      }
+      if (prefix === '') {
+        document.execCommand('formatBlock', false, 'p');
+        handleRichInput();
+        return;
+      }
+    }
+
     const textarea = textareaRef.current;
     if (!textarea) return;
 
@@ -1057,6 +1286,7 @@ export const NoteEditor: React.FC = () => {
                       const solved = evaluateMathNotes(selectedNote.body);
                       if (solved !== selectedNote.body) {
                         updateNote(selectedNote.id, { body: solved });
+                        setRichVersion(v => v + 1);
                       }
                       setMoreMenuOpen(false);
                     }}
@@ -1589,72 +1819,18 @@ export const NoteEditor: React.FC = () => {
                 </div>
               )}
 
-              {/* If in Rich mode and write submode, render proportional Apple Notes writing canvas */}
+              {/* If in Rich mode and write submode, render the WYSIWYG contentEditable canvas */}
               {editorMode === 'rich' && richSubMode === 'write' ? (
                 <div className="mt-2 min-h-[460px] relative">
-                  {mentionState && mentionCandidates.length > 0 && (
-                    <div className="liquid-glass-panel fixed bottom-12 left-1/2 -translate-x-1/2 z-40 w-80 rounded-2xl border border-black/10 dark:border-white/15 shadow-2xl p-1.5 animate-in fade-in slide-in-from-bottom-2 duration-100">
-                      <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-neutral-400">
-                        Link to Note ({mentionState.triggerType})
-                      </div>
-                      {mentionCandidates.map((candidate, idx) => (
-                        <button
-                          key={candidate.id}
-                          type="button"
-                          onMouseDown={e => {
-                            e.preventDefault();
-                            insertMention(candidate.title);
-                          }}
-                          className={`w-full text-left px-2.5 py-1.5 rounded-xl text-xs flex items-center justify-between transition-colors ${
-                            idx === mentionState.selectedIndex
-                              ? 'bg-[#EAA836] text-white font-semibold'
-                              : 'text-slate-700 dark:text-neutral-200 hover:bg-black/5 dark:hover:bg-white/10'
-                          }`}
-                        >
-                          <span className="truncate">{candidate.title}</span>
-                          {candidate.isLocked && <Lock className="w-3 h-3 shrink-0 opacity-70" />}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <textarea
-                    ref={textareaRef}
-                    value={selectedNote.body}
-                    onChange={e => handleBodyChange(e.target.value, e.target.selectionStart)}
-                    onPaste={e => {
-                      if (e.clipboardData?.files && e.clipboardData.files.length > 0) {
-                        e.preventDefault();
-                        handleFilesUpload(e.clipboardData.files);
-                      }
-                    }}
-                    onKeyDown={e => {
-                      if (!mentionState || mentionCandidates.length === 0) return;
-                      if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        setMentionState(prev =>
-                          prev ? { ...prev, selectedIndex: (prev.selectedIndex + 1) % mentionCandidates.length } : null
-                        );
-                      } else if (e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        setMentionState(prev =>
-                          prev
-                            ? {
-                                ...prev,
-                                selectedIndex:
-                                  (prev.selectedIndex - 1 + mentionCandidates.length) % mentionCandidates.length,
-                              }
-                            : null
-                        );
-                      } else if (e.key === 'Enter' || e.key === 'Tab') {
-                        e.preventDefault();
-                        insertMention(mentionCandidates[mentionState.selectedIndex].title);
-                      } else if (e.key === 'Escape') {
-                        setMentionState(null);
-                      }
-                    }}
-                    placeholder="Start typing your note here... Type [[ or >> to link notes, #tags to organize, or 25 * 4 = for Math."
-                    className={`w-full bg-transparent text-[16px] leading-[28px] text-[#1D1D1F] dark:text-[#E5E5E7] outline-none resize-none overflow-hidden placeholder:text-slate-300 dark:placeholder:text-neutral-600 min-h-[460px] ${
+                  <div
+                    ref={richEditorRef}
+                    contentEditable
+                    suppressContentEditableWarning
+                    onInput={handleRichInput}
+                    onKeyDown={handleRichKeyDown}
+                    onPaste={handleRichPaste}
+                    onClick={handleRichClick}
+                    className={`rich-editor w-full bg-transparent text-[16px] leading-[28px] text-[#1D1D1F] dark:text-[#E5E5E7] outline-none min-h-[460px] ${
                       selectedNote.paperStyle === 'ruled' ? 'paper-ruled' : ''
                     } ${fontFamilyClass}`}
                   />

@@ -118,3 +118,13 @@
 .dark .liquid-glass-panel {
   background: #2C2C2E;
 }
+
+/* Rich editor: Tailwind's reset strips heading and list styles, so restore them */
+.rich-editor h1 { font-size: 1.75rem; line-height: 1.25; font-weight: 700; margin: 0.6em 0 0.3em; }
+.rich-editor h2 { font-size: 1.35rem; line-height: 1.3; font-weight: 700; margin: 0.6em 0 0.25em; }
+.rich-editor h3 { font-size: 1.1rem; line-height: 1.35; font-weight: 600; margin: 0.5em 0 0.2em; }
+.rich-editor ul { list-style: disc; padding-left: 1.5em; }
+.rich-editor ul.checklist { list-style: none; padding-left: 0.25em; }
+.rich-editor ol { list-style: decimal; padding-left: 1.5em; }
+.rich-editor code { font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 4px; background: rgba(0,0,0,0.06); }
+.rich-editor a { color: #d4891c; text-decoration: underline; }
