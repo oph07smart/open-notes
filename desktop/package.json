@@ -1,6 +1,6 @@
 {
   "name": "open-notes-desktop",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Open Notes \u2014 Ultra-Low RAM open-source Apple Notes clone for Windows & macOS",
   "main": "electron-main.cjs",
   "license": "MIT",
