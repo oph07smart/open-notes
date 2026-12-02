@@ -4,7 +4,7 @@
   <br />
   <br />
 
-  **A calm, open-source notes app for Windows & Web, inspired by Apple Notes — with AES-256-GCM encryption, Second Brain Knowledge Graph, ThinkPad Stylus Drawing, and a built-in MCP Server.**
+  **A calm, open-source notes app for Windows & Web, inspired by Apple Notes.**
 
   [![Build Windows .exe](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml/badge.svg)](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml)
   [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
@@ -13,6 +13,26 @@
   [![MCP Ready](https://img.shields.io/badge/MCP-JSON--RPC%202.0-purple.svg)](#built-in-mcp-server)
 
 </div>
+
+---
+
+## Ever wanted Apple Notes on Windows?
+
+Yeah, me too. So I built it.
+
+Here it is, **Open Notes**. Same calm, simple feel you love, now on your Windows PC. Free, open source, and your notes never leave your computer. No account, no sign-up, no tracking. Just open it and start writing.
+
+- ✍️ **Just write.** Bold, headings, checklists and highlights show up as you type: `# ` for a heading, `- ` for a list, `[] ` for a checklist.
+- 🔒 **Lock your private stuff.** Any note can be locked with a password (AES-256). Nobody can read it without your password, not even me.
+- 🧮 **Quick maths.** Type `250 * 1.08 =` and the answer pops right in.
+- 🕸️ **See how your ideas connect.** Link notes with `[[Note name]]` and open the graph.
+- 🖊️ **Draw** with your pen or mouse, and record **voice memos**.
+- 🤖 **Works with AI if you want it.** A built-in MCP server lets Claude, Cursor and others read your notes, only when you connect them.
+- 🪶 **Light.** About 110 MB of RAM.
+
+👉 **[Download Open Notes for Windows](../../releases/latest)** (grab `Open-Notes-Setup-<version>.exe`)
+
+If you like it, a ⭐ helps a lot. It's how other people find it.
 
 ---
 
