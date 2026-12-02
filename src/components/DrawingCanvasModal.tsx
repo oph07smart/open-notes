@@ -312,11 +312,11 @@ export const DrawingCanvasModal: React.FC<DrawingCanvasModalProps> = ({
 
             <button
               onClick={() => setMathInputOpen(prev => !prev)}
-              title="Ink to Math / Convert Equation"
+              title="Solve a typed formula"
               className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-semibold text-xs transition-colors hover:bg-blue-100 dark:hover:bg-blue-900/50"
             >
               <Calculator className="w-3.5 h-3.5" />
-              <span>Ink to Math</span>
+              <span>Math</span>
             </button>
 
             <div className="w-[1px] h-4 bg-black/10 dark:border-white/10 mx-1" />
@@ -345,7 +345,7 @@ export const DrawingCanvasModal: React.FC<DrawingCanvasModalProps> = ({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-neutral-100">
                   <Calculator className="w-4 h-4 text-blue-500" />
-                  <span>Ink to Math Notes</span>
+                  <span>Solve a typed formula</span>
                 </div>
                 <button
                   onClick={() => setMathInputOpen(false)}
@@ -356,7 +356,7 @@ export const DrawingCanvasModal: React.FC<DrawingCanvasModalProps> = ({
               </div>
 
               <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-normal">
-                Type an arithmetic formula ending with '=' (e.g. <span className="font-mono">150 * 1.2 =</span> or <span className="font-mono">3.14 * 10^2 =</span>) to stamp handwritten math directly onto the drawing canvas.
+                Type a formula ending with '=' (e.g. <span className="font-mono">150 * 1.2 =</span>) to place the answer on your sketch.
               </p>
 
               <div className="flex items-center gap-2">
@@ -376,7 +376,7 @@ export const DrawingCanvasModal: React.FC<DrawingCanvasModalProps> = ({
                   onClick={() => insertMathToInk(mathExpr)}
                   className="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-xs"
                 >
-                  Solve &amp; Ink
+                  Place answer
                 </button>
               </div>
             </div>

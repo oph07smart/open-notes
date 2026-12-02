@@ -5,6 +5,7 @@ import { FolderSidebar } from './components/FolderSidebar';
 import { NotesList } from './components/NotesList';
 import { NoteEditor } from './components/NoteEditor';
 import { KnowledgeGraphModal } from './components/KnowledgeGraphModal';
+import { WelcomeModal } from './components/WelcomeModal';
 
 const NotesAppContent: React.FC = () => {
   const {
@@ -20,6 +21,7 @@ const NotesAppContent: React.FC = () => {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isGraphModalOpen, setIsGraphModalOpen] = useState(false);
+  const [isWelcomeOpen, setIsWelcomeOpen] = useState(false);
 
   // Check URL params for room sync
   useEffect(() => {
@@ -32,6 +34,15 @@ const NotesAppContent: React.FC = () => {
       }
     }
   }, [setRoomId, syncNow]);
+
+  // First-run welcome: shown once, then remembered in localStorage
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('open_notes_onboarded') !== '1') {
+        setIsWelcomeOpen(true);
+      }
+    } catch {}
+  }, []);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -109,6 +120,11 @@ const NotesAppContent: React.FC = () => {
       <KnowledgeGraphModal
         isOpen={isGraphModalOpen}
         onClose={() => setIsGraphModalOpen(false)}
+      />
+
+      <WelcomeModal
+        isOpen={isWelcomeOpen}
+        onClose={() => setIsWelcomeOpen(false)}
       />
     </div>
   );
