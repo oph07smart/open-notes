@@ -6,6 +6,8 @@
 
   **A calm, open-source notes app for Windows & Web, inspired by Apple Notes.**
 
+  **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
   [![Build Windows .exe](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml/badge.svg)](https://github.com/oph07smart/open-notes/actions/workflows/build-desktop.yml)
   [![License: MIT](https://img.shields.io/badge/License-MIT-amber.svg)](LICENSE)
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](#)
