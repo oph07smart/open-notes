@@ -19,7 +19,6 @@ function createWindow() {
     title: 'Open Notes',
     frame: true,
     titleBarStyle: 'default',
-    backgroundMaterial: 'mica',
     backgroundColor: '#F5F5F7',
     webPreferences: {
       nodeIntegration: false,
@@ -32,6 +31,14 @@ function createWindow() {
 
   win.loadURL(process.env.OPEN_NOTES_URL || (fs.existsSync(bundledIndex) ? `file://${bundledIndex}` : 'http://localhost:3000'));
   Menu.setApplicationMenu(null);
+
+  // F11 toggles full screen (there is no app menu to provide it).
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.key === 'F11') {
+      win.setFullScreen(!win.isFullScreen());
+      event.preventDefault();
+    }
+  });
 
   // Harden navigation and external link handling
   win.webContents.setWindowOpenHandler(({ url }) => {

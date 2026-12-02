@@ -16,7 +16,7 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({
   const { themeMode, setThemeMode } = useNotes();
 
   return (
-    <header className="liquid-glass-bar h-10 bg-[#E8E8EC] dark:bg-[#202022] border-b border-black/10 dark:border-white/10 flex items-center justify-between px-3 select-none app-drag-region shrink-0 text-xs transition-colors">
+    <header className="liquid-glass-bar h-10 bg-[#E8E8EC] dark:bg-[#202022] border-b border-black/10 dark:border-white/10 flex items-center justify-between px-3 select-none shrink-0 text-xs transition-colors">
       {/* Left: sidebar toggle + app name */}
       <div className="flex items-center gap-2 app-no-drag">
         <button
