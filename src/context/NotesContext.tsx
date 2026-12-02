@@ -480,7 +480,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const updatesMap = new Map<string, Note>();
       for (const n of needsEncryption) {
         try {
-          const payload = await encryptNoteBody(n.body, n.lockPassword || '1234');
+          const payload = await encryptNoteBody(n.body, n.lockPassword as string);
           updatesMap.set(n.id, {
             ...n,
             body: '',
