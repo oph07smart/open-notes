@@ -1,5 +1,5 @@
 // electron-main.cjs — Ultra-Low RAM Open Notes for Windows & macOS
-const { app, BrowserWindow, Menu, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -54,7 +54,9 @@ function createWindow() {
     title: 'Open Notes',
     frame: true,
     titleBarStyle: 'default',
-    backgroundColor: '#F5F5F7',
+    // Stay hidden until the first paint so the user never sees a white flash.
+    show: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1C1C1E' : '#F5F5F7',
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
@@ -64,6 +66,18 @@ function createWindow() {
     },
     icon: path.join(__dirname, 'logo.png'),
   });
+
+  // Show the window once the renderer has painted, with a safety timeout in case
+  // 'ready-to-show' never fires (e.g. a slow or failed load).
+  let hasShown = false;
+  const showWindow = () => {
+    if (hasShown || win.isDestroyed()) return;
+    hasShown = true;
+    win.show();
+  };
+  win.once('ready-to-show', showWindow);
+  const showFallback = setTimeout(showWindow, 3000);
+  win.once('closed', () => clearTimeout(showFallback));
 
   win.loadURL(process.env.OPEN_NOTES_URL || (fs.existsSync(bundledIndex) ? `file://${bundledIndex}` : 'http://localhost:3000'));
   Menu.setApplicationMenu(null);

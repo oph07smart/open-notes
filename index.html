@@ -10,6 +10,19 @@
     <meta property="og:description" content="Open Notes: A calm, open-source notes app for Windows & Web with folder organization, AES-256-GCM encrypted notes, cross-device sync, stylus drawing, and markdown support." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      /* Match the Electron window background so the first paint has no white flash. */
+      html,
+      body {
+        background-color: #f5f5f7;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background-color: #1c1c1e;
+        }
+      }
+    </style>
   </head>
   <body class="bg-[#F5F5F7] dark:bg-[#1E1E1E] text-slate-800 dark:text-neutral-100 antialiased overflow-hidden select-none">
     <div id="root"></div>

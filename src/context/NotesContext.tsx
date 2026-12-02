@@ -224,26 +224,27 @@ Designed from the ground up for minimal resource usage on Windows machines:
   },
   {
     id: 'note-locked-sample',
-    title: 'Retirement Celebration & Private Vault',
-    body: `# Retirement Celebration & Private Vault
+    title: 'How to lock a private note',
+    body: `# How to lock a private note
 
-This is a password-protected note. Your secret credentials, WiFi passwords, and private plans are locked here:
+Open Notes can encrypt a single note with a password you choose. The encrypted text stays on this PC.
 
-### Private Event Details
-- Secret Venue: Skylight Rooftop Gardens
-- Gift contribution pool code: #7829-VIP
-- Master Safe PIN: 8492
+### Lock a note
+1. Open the note you want to protect.
+2. Click the **lock icon** in the toolbar.
+3. Choose a password and confirm it.
 
-### Password Security in Open Notes
-- Notes locked with a password hide their preview snippet in both List and Gallery views.
-- Content is protected behind client-side password verification.
-- AI Agent prompt export and markdown export are blocked unless the note is actively unlocked with your password.
-- Default password for this sample note is \`1234\`.`,
+The note is then encrypted with **AES-256-GCM** and its plaintext is removed from local storage. The lock screen appears whenever the note is opened, and the note re-locks automatically when you switch to another note or hide the window.
+
+### Important
+- There is no password reset. If you forget the password, the note **cannot be recovered**.
+- Locked notes hide their preview snippet in List and Gallery views.
+- Markdown export and AI prompt export are blocked until you unlock the note.
+- Keep a backup of anything you cannot afford to lose.`,
     folderId: 'notes',
     tags: ['private', 'security', 'vault'],
     isPinned: true,
-    isLocked: true,
-    lockPassword: '1234',
+    isLocked: false,
     isDeleted: false,
     createdAt: Date.now() - 3600000 * 20,
     updatedAt: Date.now() - 3600000 * 5,
