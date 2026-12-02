@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="src/assets/images/open_notes_banner_title_1794312342543.jpg" alt="Open Notes — Apple Notes for Windows & Web" width="100%" />
+  <img src="src/assets/images/open_notes_banner_title_1794312342543.jpg" alt="Open Notes — calm, private notes for Windows & Web" width="100%" />
 
   <br />
   <br />
