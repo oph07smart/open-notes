@@ -1,3 +1,4 @@
+import * as storage from '../utils/storage';
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { Note, Folder, ViewMode, EditorMode, ThemeMode, WindowChrome, SortOrder, PerformanceStats } from '../types';
 import {
@@ -295,7 +296,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Load initial notes & folders from localStorage if available
   const [notes, setNotes] = useState<Note[]>(() => {
     try {
-      const saved = localStorage.getItem('apple_notes_data');
+      const saved = storage.getItem('apple_notes_data');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return migrateLegacyLabels(parsed);
@@ -308,7 +309,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const [folders, setFolders] = useState<Folder[]>(() => {
     try {
-      const saved = localStorage.getItem('apple_notes_folders');
+      const saved = storage.getItem('apple_notes_folders');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) return migrateLegacyLabels(parsed);
@@ -333,7 +334,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [customTags, setCustomTags] = useState<string[]>(() => {
     const tagSet = new Set<string>();
     try {
-      const saved = localStorage.getItem('apple_notes_tags');
+      const saved = storage.getItem('apple_notes_tags');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) {
@@ -353,7 +354,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     try {
-      localStorage.setItem('apple_notes_tags', JSON.stringify(customTags));
+      storage.setItem('apple_notes_tags', JSON.stringify(customTags));
     } catch {}
   }, [customTags]);
 
@@ -392,10 +393,10 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Sync state
   const [roomId, setRoomId] = useState<string>(() => {
-    return localStorage.getItem('apple_notes_room_id') || 'my-personal-notes';
+    return storage.getItem('apple_notes_room_id') || 'my-personal-notes';
   });
   const [roomSecret, setRoomSecret] = useState<string>(() => {
-    return localStorage.getItem('apple_notes_room_secret') || '';
+    return storage.getItem('apple_notes_room_secret') || '';
   });
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
@@ -411,7 +412,9 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Save to localStorage on change & broadcast
   useEffect(() => {
     try {
-      localStorage.setItem('apple_notes_data', JSON.stringify(notes));
+      if (!storage.setItem('apple_notes_data', JSON.stringify(notes))) {
+        window.alert('Open Notes could not save your notes (the disk may be full or read-only). Please free some space; your recent changes are still open.');
+      }
       broadcastChannel?.postMessage({ type: 'NOTES_UPDATE', notes });
     } catch (e) {
       console.error('Storage quota error', e);
@@ -420,7 +423,7 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     try {
-      localStorage.setItem('apple_notes_folders', JSON.stringify(folders));
+      storage.setItem('apple_notes_folders', JSON.stringify(folders));
       broadcastChannel?.postMessage({ type: 'FOLDERS_UPDATE', folders });
     } catch (e) {
       console.error('Storage quota error', e);
@@ -428,11 +431,11 @@ export const NotesProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [folders, broadcastChannel]);
 
   useEffect(() => {
-    localStorage.setItem('apple_notes_room_id', roomId);
+    storage.setItem('apple_notes_room_id', roomId);
   }, [roomId]);
 
   useEffect(() => {
-    localStorage.setItem('apple_notes_room_secret', roomSecret);
+    storage.setItem('apple_notes_room_secret', roomSecret);
   }, [roomSecret]);
 
   // Handle incoming broadcast messages from other tabs / windows

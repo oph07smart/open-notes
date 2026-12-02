@@ -1,5 +1,5 @@
 // electron-main.cjs — Ultra-Low RAM Open Notes for Windows & macOS
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -9,6 +9,41 @@ app.commandLine.appendSwitch('disable-gpu-memory-buffer-compositor-resources');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
 const bundledIndex = path.join(__dirname, 'dist', 'index.html');
+
+
+// ---- File-backed note storage (userData/data/<key>.json) ----
+// Writes are atomic (temp file + rename) and keep the previous version as <key>.json.bak.
+const dataDir = () => path.join(app.getPath('userData'), 'data');
+const safeKey = (k) => String(k).replace(/[^a-zA-Z0-9_.-]/g, '_').slice(0, 100);
+const keyFile = (k) => path.join(dataDir(), safeKey(k) + '.json');
+
+ipcMain.on('store:get', (event, key) => {
+  try {
+    const f = keyFile(key);
+    event.returnValue = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : null;
+  } catch (e) {
+    // Fall back to the last good copy if the main file is unreadable.
+    try { event.returnValue = fs.readFileSync(keyFile(key) + '.bak', 'utf8'); } catch { event.returnValue = null; }
+  }
+});
+ipcMain.on('store:set', (event, key, value) => {
+  try {
+    fs.mkdirSync(dataDir(), { recursive: true });
+    const f = keyFile(key);
+    const tmp = f + '.tmp';
+    fs.writeFileSync(tmp, value, 'utf8');
+    if (fs.existsSync(f)) fs.copyFileSync(f, f + '.bak');
+    fs.renameSync(tmp, f);
+    event.returnValue = true;
+  } catch (e) {
+    console.error('Open Notes could not save', key, e);
+    event.returnValue = false;
+  }
+});
+ipcMain.on('store:remove', (event, key) => {
+  try { fs.rmSync(keyFile(key), { force: true }); event.returnValue = true; } catch { event.returnValue = false; }
+});
+ipcMain.on('store:dir', (event) => { event.returnValue = dataDir(); });
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -25,6 +60,7 @@ function createWindow() {
       contextIsolation: true,
       spellcheck: true,
       backgroundThrottling: true,
+      preload: path.join(__dirname, 'preload.cjs'),
     },
     icon: path.join(__dirname, 'logo.png'),
   });
