@@ -63,7 +63,9 @@
 
 <p align="center"><img src="docs/screenshots/open-notes-demo.gif" alt="Open Notes demo" width="100%" /></p>
 
-Get the latest **Open Notes Setup .exe** (installer) or the portable **.exe** from the [Releases page](../../releases/latest). No account or Node.js needed.
+Go to the [Releases page](../../releases/latest) and download **`Open-Notes-Setup-<version>.exe`** — that's the one for most people. (`Open-Notes-Portable` runs without installing, e.g. from a USB stick.) No account or Node.js needed.
+
+Windows may say "Windows protected your PC" because the app isn't code-signed yet: click **More info → Run anyway**.
 
 Every build is checked automatically: GitHub launches the app on a clean Windows machine and confirms it opens (about 110 MB of RAM).
 

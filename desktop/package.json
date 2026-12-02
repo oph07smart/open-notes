@@ -1,7 +1,7 @@
 {
   "name": "open-notes-desktop",
   "version": "1.0.0",
-  "description": "Open Notes — Ultra-Low RAM open-source Apple Notes clone for Windows & macOS",
+  "description": "Open Notes \u2014 Ultra-Low RAM open-source Apple Notes clone for Windows & macOS",
   "main": "electron-main.cjs",
   "license": "MIT",
   "scripts": {
@@ -31,7 +31,11 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "artifactName": "Open-Notes-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Open-Notes-Portable-${version}.exe"
     }
   },
   "devDependencies": {
